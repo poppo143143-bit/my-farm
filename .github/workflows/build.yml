@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -81,7 +84,19 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk donut4u-my-farm.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: donut4u-my-farm-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: donut4u-my-farm.apk
+
+      - name: Publish public download (GitHub Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" donut4u-my-farm.apk \
+            --title "donut4u My Farm 1.${{ github.run_number }}" \
+            --notes "Download donut4u-my-farm.apk and install it on your Android phone." \
+            --latest
