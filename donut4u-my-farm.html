@@ -1,0 +1,531 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>donut4u My Farm</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#2b4a22;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;color:#3b2a14}
+button{font-family:inherit;cursor:pointer}
+
+/* top bar */
+#top{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:4px 8px;background:#3b2a14;color:#fff;font-weight:800;font-size:14px}
+#top .sp{flex:1}
+.chip{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:16px;padding:3px 9px}
+#xpw{width:38px;height:8px;background:#6b5a3a;border-radius:6px;overflow:hidden;display:inline-block}
+#xp{display:block;height:100%;width:0;background:#5fd35f}
+#pz{border:0;border-radius:12px;background:#ffcd1a;color:#3b2a14;font-size:13px;font-weight:900;padding:6px 11px}
+
+/* map */
+#stage{flex:1;min-height:0;position:relative;background:#79b64a}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#toast{position:absolute;left:12px;right:12px;top:52px;background:rgba(27,18,56,.92);color:#fff;border-radius:14px;padding:10px 14px;font-size:16px;font-weight:800;display:none;text-align:center;white-space:pre-line;z-index:5}
+#guide{position:absolute;left:10px;right:10px;top:6px;z-index:4;display:none;text-align:center;background:#fff3c4;border:3px solid #e2432f;border-radius:22px;padding:5px 10px;font-size:14px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+
+/* dock: crops + big buttons */
+#dock{flex:0 0 auto;background:#fff3c4;border-top:3px solid #3b2a14;padding:5px 6px 6px}
+#crops{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#crops::-webkit-scrollbar{display:none}
+#crops button{flex:0 0 62px;min-width:0;border:2px solid #c9b46a;border-radius:11px;background:#fff;padding:2px 1px;font-size:20px;line-height:1.05;color:#3b2a14}
+#crops button small{display:block;font-size:10px;font-weight:800}
+#crops button.on{border-color:#e2432f;background:#ffe9e5;box-shadow:0 3px 0 #e2432f}
+#crops button.lock{opacity:.5}
+.acts{display:flex;gap:6px;margin-top:5px}
+.acts button{border:0;border-radius:12px;padding:8px 4px;font-size:14px;font-weight:900;color:#1b1238}
+#sell{flex:2;background:#5fd35f;box-shadow:0 3px 0 #3a9a3a}
+#sell.off{background:#cfcfcf;box-shadow:0 3px 0 #a8a8a8;color:#777}
+#ordersb{flex:1.3;background:#6ec1ff;box-shadow:0 3px 0 #3a86c0}
+#shopb{flex:1;background:#ffb02e;box-shadow:0 3px 0 #c27d00}
+.hl{outline:4px solid #ffe45c;outline-offset:2px;animation:pl 1s infinite}
+@keyframes pl{50%{transform:scale(1.06)}}
+
+/* ad banner */
+#ad{flex:0 0 auto;height:48px;background:#111;display:flex;align-items:center;justify-content:center;position:relative}
+.adl{position:absolute;left:4px;top:1px;font-size:9px;color:#aaa;font-weight:700}
+#adbox{width:100%;max-width:360px;height:40px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#ff8a3c,#e2432f);color:#fff;font-weight:800;font-size:13px;text-align:left}
+#adbox span.i{font-size:26px}
+#adbig{width:300px;height:250px;margin:10px auto;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(135deg,#ff8a3c,#e2432f);color:#fff;font-weight:800;padding:10px}
+#adbig .i{font-size:80px}#adbig b{font-size:22px}#adbig small{font-size:14px;opacity:.9}
+
+/* full screen screens */
+.ov{position:fixed;inset:0;z-index:50;display:none;overflow-y:auto;padding:16px;text-align:center;color:#fff}
+#start{display:block;background:linear-gradient(#7ec4ef 0,#cfe8f6 38%,#79b64a 38%,#4e8a30 100%);color:#1b1238;padding-top:24px}
+#start .t1{font-size:46px;font-weight:900;color:#fff;text-shadow:0 4px 0 #c0392b,0 8px 12px rgba(0,0,0,.3);margin:8px 0 0}
+#start .sub{font-weight:800;margin:2px 0 14px;color:#3b2a14}
+.bob{display:inline-block;font-size:38px;animation:bob 1.6s ease-in-out infinite}
+.bob:nth-child(2){animation-delay:.2s}.bob:nth-child(3){animation-delay:.4s}.bob:nth-child(4){animation-delay:.6s}.bob:nth-child(5){animation-delay:.8s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.bt{display:block;width:100%;max-width:440px;margin:10px auto;border:0;border-radius:40px;padding:15px;font-size:22px;font-weight:900;color:#1b1238;background:#ffcd1a;box-shadow:0 6px 0 #c99a00}
+.bt.g{background:#5fd35f;box-shadow:0 6px 0 #3a9a3a}.bt.r{background:#ff8a7a;box-shadow:0 6px 0 #c0392b}.bt.w{background:#fff;box-shadow:0 6px 0 #bbb}
+.bt:disabled{opacity:.5}
+.card{background:rgba(255,255,255,.95);border-radius:18px;padding:12px 16px;max-width:440px;margin:10px auto;color:#1b1238;font-size:16px}
+#pause,#bye,#shop,#ord{background:#2a2012}
+#daily{background:linear-gradient(#ffd86b,#ff9a3c);color:#3b2a14;z-index:55}
+#ord{text-align:left}#ord .box{max-width:480px;margin:0 auto;padding-bottom:30px}#ord h2{margin:6px 0 2px;font-size:24px;color:#ffd23d;text-align:center}#ord .sub{font-size:13px;opacity:.85;text-align:center;margin-bottom:8px}
+#adpop{background:rgba(0,0,0,.94);z-index:70}
+
+/* intro slides */
+#intro{z-index:60;background:linear-gradient(#7ec4ef 0,#cfe8f6 40%,#79b64a 40%,#4e8a30 100%);display:none;flex-direction:column;justify-content:center;align-items:center;padding:14px 18px}
+#intro .ie{font-size:min(84px,12vh);white-space:nowrap;line-height:1.1;animation:bob 1.6s ease-in-out infinite}
+#intro .it{font-size:min(30px,5vh);font-weight:900;color:#fff;text-shadow:0 3px 0 #c0392b;margin:10px 0 8px}
+#intro .ix{font-size:min(21px,3.4vh);font-weight:800;color:#1b1238;background:rgba(255,255,255,.93);border-radius:18px;padding:14px 16px;max-width:420px;line-height:1.35;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+#idots{margin-top:14px;font-size:14px;letter-spacing:6px;color:#fff}
+#intro .ibt{display:flex;gap:10px;align-items:center;max-width:460px;width:100%;margin-top:16px}
+#inx{flex:1;border:0;border-radius:40px;padding:14px;font-size:24px;font-weight:900;color:#1b1238;background:#ffcd1a;box-shadow:0 6px 0 #c99a00}
+#iskip{border:0;background:none;color:#1b1238;font-weight:800;text-decoration:underline;font-size:15px;padding:10px}
+
+/* shop */
+#shop{text-align:left}
+#shop .box{max-width:480px;margin:0 auto;padding-bottom:30px}
+#shop h2{margin:6px 0 2px;font-size:24px;color:#ffd23d;text-align:center}
+#shop .sub{font-size:13px;opacity:.85;text-align:center;margin-bottom:8px}
+#shop h3{margin:14px 0 4px;font-size:16px;color:#9fe39f}
+.row{display:flex;align-items:center;gap:10px;background:#5a4220;border-radius:14px;padding:10px 12px;margin:7px 0;font-weight:700}
+.row .em{font-size:36px}
+.row .tx{flex:1;font-size:16px;line-height:1.2}.row .tx small{display:block;font-size:12px;opacity:.8;font-weight:600}
+.row button{border:0;border-radius:12px;padding:11px 12px;font-weight:900;font-size:15px;background:#ffcd1a;color:#1b1238;min-width:84px}
+.row button:disabled{opacity:.4}
+input[type=range]{width:80%;height:30px}
+body.pre #top,body.pre #dock{visibility:hidden}
+</style></head><body class="pre">
+<div id="top"><span class="chip">🪙 <b id="coins">0</b></span><span class="chip">⭐ Lv <b id="lv">1</b> <span id="xpw"><i id="xp"></i></span></span><span class="sp"></span><button id="pz">⏸ PAUSE</button></div>
+<div id="stage"><canvas id="c"></canvas><div id="toast"></div><div id="guide"></div></div>
+<div id="dock"><div id="crops"></div><div class="acts"><button id="sell" class="off">🛒 SELL ALL</button><button id="ordersb">📋 ORDERS</button><button id="shopb">🏪 SHOP</button></div></div>
+<div id="ad"><span class="adl">Ad</span><div id="adbox"></div></div>
+
+<div class="ov" id="start">
+  <div><span class="bob">🐔</span><span class="bob">🐄</span><span class="bob">🧑‍🌾</span><span class="bob">🐑</span><span class="bob">🐶</span></div>
+  <div class="t1">🌾 My Farm 🌾</div><div class="sub">Plant. Harvest. Sell. Grow!</div>
+  <button class="bt g" id="go">▶ START</button>
+  <button class="bt w" id="newg" style="display:none">🆕 New farm</button>
+  <button class="bt w" id="howt">📖 HOW TO PLAY</button>
+  <button class="bt r" id="ex">🚪 EXIT</button>
+</div>
+
+<div class="ov" id="intro"><div id="ie" class="ie">🧑‍🌾</div><div id="it" class="it"></div><div id="ix" class="ix"></div><div id="idots"></div>
+<div class="ibt"><button id="iskip">Skip</button><button id="inx">NEXT ▶</button></div></div>
+
+<div class="ov" id="shop"><div class="box" id="shopb2"></div></div>
+
+<div class="ov" id="ord"><div class="box" id="ordb2"></div></div>
+<div class="ov" id="daily"><div id="dailyb"></div></div>
+
+<div class="ov" id="pause"><h2 style="font-size:34px;margin:20px 0">⏸ PAUSED</h2>
+  <button class="bt g" id="resume">▶ Resume</button>
+  <div class="card" style="text-align:center">🔊 Volume<br><input type="range" id="vol" min="0" max="100" value="100"></div>
+  <button class="bt w" id="howp">📖 How to play</button>
+  <button class="bt w" id="newp">🆕 New farm</button>
+  <button class="bt r" id="exitp">🚪 Save &amp; Exit</button></div>
+
+<div class="ov" id="bye"><div style="font-size:70px;margin-top:60px">👋🌾</div><h2>Thanks for playing!</h2><p>Your farm is saved.<br>You can close this page now.</p><button class="bt g" id="back">◀ Main menu</button></div>
+
+<div class="ov" id="adpop"><div style="font-size:12px;opacity:.7;margin-top:10px">Advertisement</div><div id="adbig"></div><button class="bt" id="adx" disabled>Close in 5</button><div style="font-size:12px;opacity:.7">Ads keep this game free ❤️</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function show(id){$(id).style.display=(id==='intro'?'flex':'block')}function hide(id){$(id).style.display='none'}
+function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms)}
+let started=false,paused=false,soundOn=true,volume=100;
+/* =========================================================
+   ADS SETTINGS  (change these to use your real ad network)
+   - Google AdSense: put your publisher id in adsenseClient (like "ca-pub-1234567890123456")
+     and your ad unit numbers in bannerSlot / popupSlot.
+   - Leave adsenseClient empty to show the house (placeholder) ads below.
+   ========================================================= */
+const AD_CONFIG={
+  enabled:true,
+  adsenseClient:'',
+  bannerSlot:'',
+  popupSlot:'',
+  popupSeconds:5,
+  houseAds:[
+    {i:'🍩',t:'donut4u',s:'Try our other fun apps!'},
+    {i:'📣',t:'Your ad here',s:'Reach farm game players'},
+    {i:'🌾',t:'More games coming',s:'Stay tuned!'}
+  ]
+};
+
+/* ---------- ADMOB (used only inside the Android app) ---------- */
+const ADMOB={
+  testing:true,   // TRUE = safe test ads. Change to false ONLY when you publish the app.
+  bannerId:'ca-app-pub-5625332026157890/8155371237',
+  interstitialId:'ca-app-pub-5625332026157890/4762921131'
+};
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const AM=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;
+
+
+/* ---------- ADS ---------- */
+let adIdx=0,adsLoaded=false;
+function loadAdScript(){if(adsLoaded||!AD_CONFIG.adsenseClient)return;adsLoaded=true;const s=document.createElement('script');s.async=true;s.src='https://pagead2.googleapis.com/pagead/js/adsbygoogle.js?client='+AD_CONFIG.adsenseClient;s.crossOrigin='anonymous';document.head.appendChild(s)}
+function mountNetwork(el,w,h,slot){loadAdScript();el.innerHTML=`<ins class="adsbygoogle" style="display:inline-block;width:${w}px;height:${h}px" data-ad-client="${AD_CONFIG.adsenseClient}" data-ad-slot="${slot}"></ins>`;try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
+function houseSmall(){const a=AD_CONFIG.houseAds[adIdx%AD_CONFIG.houseAds.length];$('adbox').innerHTML=`<span class="i">${a.i}</span><span><b>${a.t}</b><br><small>${a.s}</small></span>`}
+async function showBanner(){
+  if(NATIVE&&AM()){
+    $('adbox').innerHTML='';$('adbox').style.background='#111';
+    try{await AM().initialize({initializeForTesting:ADMOB.testing});
+      await AM().showBanner({adId:ADMOB.bannerId,adSize:'BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADMOB.testing})}catch(e){}
+    return}
+  if(!AD_CONFIG.enabled){$('ad').style.display='none';return}
+  if(AD_CONFIG.adsenseClient&&AD_CONFIG.bannerSlot)mountNetwork($('adbox'),320,50,AD_CONFIG.bannerSlot);else houseSmall()}
+setInterval(()=>{adIdx++;if(!NATIVE&&AD_CONFIG.enabled&&!(AD_CONFIG.adsenseClient&&AD_CONFIG.bannerSlot))houseSmall()},12000);
+$('adbox').onclick=()=>{if(!AD_CONFIG.adsenseClient)toast('📣 This is an ad space')};
+function showPopupAd(done){
+  if(NATIVE&&AM()){
+    let fin=false;const end=()=>{if(fin)return;fin=true;done()};
+    const A=AM();
+    try{
+      A.addListener('interstitialAdDismissed',end);A.addListener('interstitialAdFailedToLoad',end);A.addListener('interstitialAdFailedToShow',end);
+      setTimeout(end,9000);
+      A.prepareInterstitial({adId:ADMOB.interstitialId,isTesting:ADMOB.testing}).then(()=>A.showInterstitial()).catch(end);
+    }catch(e){end()}
+    return}
+  if(!AD_CONFIG.enabled){done();return}
+  const big=$('adbig');
+  if(AD_CONFIG.adsenseClient&&AD_CONFIG.popupSlot)mountNetwork(big,300,250,AD_CONFIG.popupSlot);
+  else{const a=AD_CONFIG.houseAds[adIdx%AD_CONFIG.houseAds.length];big.innerHTML=`<span class="i">${a.i}</span><b>${a.t}</b><small>${a.s}</small>`}
+  show('adpop');let n=AD_CONFIG.popupSeconds;const b=$('adx');b.disabled=true;b.textContent='Close in '+n;
+  const iv=setInterval(()=>{n--;if(n>0)b.textContent='Close in '+n;else{clearInterval(iv);b.disabled=false;b.textContent='✕ Close & play'}},1000);
+  b.onclick=()=>{if(b.disabled)return;hide('adpop');done()};
+}
+
+
+/* ---------- SOUND (LOUD) ---------- */
+let AC=null,master=null,bedK=0;
+const LOUD=2.6;
+function setVol(){if(master)master.gain.value=volume/100*3.2}
+function initAudio(){
+  if(!AC){try{const A=window.AudioContext||window.webkitAudioContext;AC=new A();master=AC.createGain();setVol();
+    const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=20;comp.ratio.value=10;comp.attack.value=.003;comp.release.value=.2;
+    master.connect(comp);comp.connect(AC.destination);
+    setInterval(()=>{if(!soundOn||!started||paused)return;const n=[262,294,330,392,440,392,330,294];tone(n[bedK%8],n[bedK%8],.6,'triangle',.05);if(bedK%4===0)tone(131,131,1.2,'sine',.05);bedK++},450)}catch(e){}}
+  if(AC&&AC.state!=='running')AC.resume();
+  try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}
+}
+['pointerdown','touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>initAudio(),{capture:true}));
+function tone(f1,f2,d,type,v,dl=0,lp=0){if(!AC||!soundOn)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=type;v*=LOUD;
+  o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  let n=o;if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);n=f}n.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function noise(d,v,lp,dl=0){if(!AC||!soundOn)return;const t=AC.currentTime+dl,n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;v*=LOUD;
+  const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;const g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+const SND={
+ pop(){tone(700,180,.12,'sine',.5)},coin(){tone(988,1319,.15,'square',.15);tone(1319,1319,.25,'square',.15,.1)},splash(){noise(.35,.7,1800)},
+ dig(){noise(.12,.8,400);tone(90,50,.1,'sine',.5)},bad(){tone(180,140,.3,'sawtooth',.25,0,800)},build(){tone(300,300,.07,'square',.22,0,900);tone(450,450,.07,'square',.22,.08,900)},
+ munch(){[0,.12,.24].forEach(d=>noise(.07,.6,900,d))},fert(){tone(400,1200,.3,'sine',.3);tone(800,1600,.2,'sine',.2,.15)},
+ level(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,f,.4,'square',.18,i*.12))},order(){[784,988,1319].forEach((f,i)=>tone(f,f,.3,'sine',.35,i*.1));SND.coin()},
+ buy(){tone(600,900,.12,'square',.2);tone(900,1400,.2,'square',.2,.1)},
+ sad(){tone(320,200,.4,'sine',.25)},thunder(){noise(1,1.2,300)},love(){tone(880,1320,.15,'sine',.3);tone(1100,1650,.2,'sine',.3,.12)},
+ start(){[392,523,659,784,1047].forEach((f,i)=>tone(f,f,.35,'square',.2,i*.1))},
+ season(){[659,784,988,784,1175].forEach((f,i)=>tone(f,f,.3,'triangle',.25,i*.14))},
+ crow(){tone(500,900,.25,'sawtooth',.25,0,2200);tone(700,1100,.25,'sawtooth',.25,.3,2200);tone(900,1250,.3,'sawtooth',.25,.6,2200);tone(1000,520,.7,'sawtooth',.28,.95,2000)},
+ chicken(){[0,.12,.24].forEach(d=>tone(520,260,.09,'square',.14,d,1400))},cow(){tone(170,120,1,'sawtooth',.35,0,500)},
+ pig(){tone(260,170,.18,'square',.2,0,900);tone(250,160,.18,'square',.2,.22,900)},sheep(){tone(400,330,.5,'sawtooth',.22,0,1000);tone(405,320,.5,'square',.08,0,900)},
+ goat(){tone(450,380,.5,'sawtooth',.22,0,1100);tone(380,450,.4,'sawtooth',.2,.45,1100)},
+ horse(){tone(500,900,.25,'sawtooth',.25,0,2000);tone(900,420,.5,'sawtooth',.25,.25,2000)},duck(){tone(520,300,.12,'square',.15,0,1500);tone(520,300,.12,'square',.15,.18,1500)},
+ dog(){tone(320,150,.15,'square',.25,0,1000);tone(320,150,.15,'square',.25,.25,1000)},cat(){tone(700,1000,.2,'sine',.25);tone(1000,600,.3,'sine',.25,.2)},
+ rabbit(){tone(1200,1800,.07,'sine',.25);tone(1300,1900,.07,'sine',.25,.12)},hamster(){[0,.08,.16].forEach(d=>tone(1500,2000,.05,'sine',.2,d))},
+ parrot(){tone(1500,2300,.12,'square',.15,0,3500);tone(2000,1400,.15,'square',.15,.15,3500);tone(1700,2400,.12,'square',.15,.32,3500)}
+};
+
+
+/* =========================================================
+   MY FARM  -  simple game
+   Loop: PLANT -> wait -> HARVEST -> SELL -> buy more
+   ========================================================= */
+const T=64,COLS=5,ROWS=7,WW=COLS*T,WH=ROWS*T,TAU=Math.PI*2;
+const PLOT_ROW0=1,PLOT_ROWS=3;              /* field = rows 1..3 */
+const PEN={x0:10,y0:5*T+8,x1:WW-10,y1:7*T-6};/* animal pen = rows 5..6 */
+
+const CROPS=[
+ {id:'carrot',e:'🥕',n:'Carrot',seed:3,time:8,val:8,lvl:1,xp:2},
+ {id:'corn',e:'🌽',n:'Corn',seed:6,time:15,val:18,lvl:2,xp:3},
+ {id:'tomato',e:'🍅',n:'Tomato',seed:10,time:25,val:32,lvl:3,xp:5},
+ {id:'strawberry',e:'🍓',n:'Berry',seed:14,time:35,val:50,lvl:4,xp:7},
+ {id:'pumpkin',e:'🎃',n:'Pumpkin',seed:20,time:50,val:80,lvl:5,xp:10},
+ {id:'potato',e:'🥔',n:'Potato',seed:26,time:60,val:110,lvl:7,xp:13},
+ {id:'eggplant',e:'🍆',n:'Eggplant',seed:34,time:70,val:150,lvl:9,xp:16},
+ {id:'watermelon',e:'🍉',n:'Melon',seed:46,time:85,val:210,lvl:11,xp:20},
+ {id:'pineapple',e:'🍍',n:'Pineapple',seed:60,time:100,val:300,lvl:14,xp:26},
+ {id:'grapes',e:'🍇',n:'Grapes',seed:80,time:120,val:420,lvl:17,xp:32},
+ {id:'mango',e:'🥭',n:'Mango',seed:110,time:150,val:600,lvl:20,xp:40},
+ {id:'cherry',e:'🍒',n:'Cherry',seed:150,time:180,val:850,lvl:24,xp:50}
+];
+const ANIMALS={
+ chicken:{e:'🐔',n:'Chicken',cost:30,lvl:1,time:20,prod:'egg'},
+ cow:{e:'🐄',n:'Cow',cost:100,lvl:3,time:30,prod:'milk'},
+ sheep:{e:'🐑',n:'Sheep',cost:140,lvl:4,time:40,prod:'wool'},
+ duck:{e:'🦆',n:'Duck',cost:220,lvl:6,time:35,prod:'duckegg'},
+ pig:{e:'🐖',n:'Pig',cost:350,lvl:9,time:50,prod:'bacon'},
+ goat:{e:'🐐',n:'Goat',cost:520,lvl:12,time:55,prod:'cheese'},
+ turkey:{e:'🦃',n:'Turkey',cost:750,lvl:16,time:60,prod:'meat'},
+ bee:{e:'🐝',n:'Bee',cost:1000,lvl:20,time:70,prod:'honey'}
+};
+const PETS={
+ dog:{e:'🐶',n:'Dog',cost:40,lvl:2},cat:{e:'🐱',n:'Cat',cost:60,lvl:3},rabbit:{e:'🐰',n:'Rabbit',cost:80,lvl:4},
+ parrot:{e:'🦜',n:'Parrot',cost:150,lvl:8},turtle:{e:'🐢',n:'Turtle',cost:250,lvl:13},panda:{e:'🐼',n:'Panda',cost:400,lvl:18}
+};
+const GOODS={};CROPS.forEach(c=>GOODS[c.id]={e:c.e,v:c.val});
+Object.assign(GOODS,{egg:{e:'🥚',v:6},milk:{e:'🥛',v:14},wool:{e:'🧶',v:20},duckegg:{e:'🍳',v:20},bacon:{e:'🥓',v:45},cheese:{e:'🧀',v:65},meat:{e:'🍗',v:85},honey:{e:'🍯',v:120}});
+const LEVEL_MAX=30,MAX_ANIMALS=10,MAX_PETS=6;
+const snd=k=>(SND[k]||SND.pop)();
+function unlockText(L){const l=[];CROPS.forEach(c=>{if(c.lvl===L)l.push(c.e+' '+c.n)});Object.values(ANIMALS).forEach(a=>{if(a.lvl===L)l.push(a.e+' '+a.n)});Object.values(PETS).forEach(a=>{if(a.lvl===L)l.push(a.e+' '+a.n)});return l.join(', ')}
+
+/* ---------- state ---------- */
+let plots,coins,xp,lvl,inv,animals,pets,sel,everSold,orders,fx=[],parts=[],clouds=[{x:40,y:18,s:1},{x:220,y:40,s:.8}];
+const need=()=>10+lvl*10;
+const petBonus=()=>pets.length*0.05;
+function fresh(){
+  plots=Array.from({length:PLOT_ROWS*COLS},(_,i)=>({u:i<COLS,crop:null,t:0}));
+  coins=20;xp=0;lvl=1;inv={};Object.keys(GOODS).forEach(k=>inv[k]=0);animals=[];pets=[];sel='carrot';everSold=false;orders=[genOrder(),genOrder(),genOrder()];
+}
+function save(){try{localStorage.setItem('myfarm5',JSON.stringify({plots,coins,xp,lvl,inv,sel,everSold,orders,
+  animals:animals.map(a=>({k:a.k,x:a.x,y:a.y,pt:a.pt})),pets:pets.map(p=>({k:p.k,x:p.x,y:p.y}))}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('myfarm5'));if(!s||!s.plots)return false;
+  ({plots,coins,xp,lvl,inv,sel,everSold}=s);Object.keys(GOODS).forEach(k=>{if(inv[k]==null)inv[k]=0});
+  animals=[];pets=[];s.animals.forEach(a=>{addAnimal(a.k,a.x,a.y);animals[animals.length-1].pt=a.pt||0});
+  (s.pets||[]).forEach(p=>addPet(p.k,p.x,p.y));orders=s.orders&&s.orders.length?s.orders:[genOrder(),genOrder(),genOrder()];return true}catch(e){return false}}
+function addAnimal(k,px,py){animals.push({k,x:px,y:py,tx:px,ty:py,wait:Math.random()*2,pt:0,ready:false,face:1,hop:0})}
+function addPet(k,px,py){pets.push({k,x:px,y:py,tx:px,ty:py,wait:Math.random()*2,face:1,hop:0})}
+function penSpot(){return[PEN.x0+30+Math.random()*(PEN.x1-PEN.x0-60),PEN.y0+20+Math.random()*(PEN.y1-PEN.y0-40)]}
+
+/* ---------- canvas ---------- */
+const cv=$('c'),x=cv.getContext('2d');
+let S=1,OX=0,OY=0,DPR=1;
+function fit(){const st=$('stage'),cw=st.clientWidth,ch=st.clientHeight;if(!cw||!ch)return;
+  DPR=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);
+  S=Math.min(cw/WW,ch/WH);OX=(cw-WW*S)/2;OY=Math.max(0,(ch-WH*S)/2)}
+new ResizeObserver(fit).observe($('stage'));window.addEventListener('resize',fit);
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-OX)/S,(e.clientY-r.top-OY)/S]}
+
+/* ---------- effects ---------- */
+function say(px,py,txt){fx.push({x:px,y:py,t:0,txt})}
+function burst(px,py,list,n){for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:(Math.random()-.5)*280,vy:-120-Math.random()*220,t:0,e:list[i%list.length]})}
+
+/* ---------- game actions ---------- */
+const crop=id=>CROPS.find(c=>c.id===id);
+const unlockedCount=()=>plots.filter(p=>p.u).length;
+const plotCost=()=>30*(unlockedCount()-COLS+1);
+function pay(n){if(coins<n){SND.bad();notEnough();return false}coins-=n;return true}
+let lastWarn=0;function notEnough(){const n=performance.now();if(n-lastWarn>1200){lastWarn=n;toast('Not enough coins 🪙\nHarvest and sell crops first!')}}
+function addXp(n){if(lvl>=LEVEL_MAX){upd();return}xp+=n;while(xp>=need()&&lvl<LEVEL_MAX){xp-=need();lvl++;SND.level();burst(WW/2,WH/2,['🎉','⭐','✨'],22);
+  toast('⭐ Level '+lvl+'!'+(unlockText(lvl)?'\nNew: '+unlockText(lvl):''),4000);buildDock()}upd()}
+function plotAct(i,first){
+  const p=plots[i];
+  if(!p.u){if(!first)return;const c=plotCost();if(coins<c){SND.bad();toast('🔒 Unlock this plot for 🪙'+c);return}coins-=c;p.u=true;SND.buy();burst(...plotXY(i),['✨'],6);upd();return}
+  if(p.crop){const c=crop(p.crop);
+    if(p.t>=c.time){inv[c.id]++;p.crop=null;p.t=0;SND.coin();const[px,py]=plotXY(i);burst(px,py,['✨','🪙'],8);say(px,py-10,'+1 '+c.e);addXp(c.xp)}
+    else if(first){SND.pop();toast('Still growing... ⏳',900)}
+    return}
+  const c=crop(sel);if(c.lvl>lvl){toast('🔒 Level '+c.lvl+' needed');return}
+  if(pay(c.seed)){p.crop=c.id;p.t=0;SND.dig();const[px,py]=plotXY(i);say(px,py-10,'🌱');upd()}
+}
+function plotXY(i){const c=i%COLS,r=Math.floor(i/COLS)+PLOT_ROW0;return[c*T+T/2,r*T+T/2]}
+function nearest(list,px,py,rad){let b=null,bd=rad;for(const a of list){const d=Math.hypot(a.x-px,a.y-py);if(d<bd){bd=d;b=a}}return b}
+function tapWorld(px,py,first){
+  const col=Math.floor(px/T),row=Math.floor(py/T);
+  if(row>=PLOT_ROW0&&row<PLOT_ROW0+PLOT_ROWS&&col>=0&&col<COLS){return plotAct((row-PLOT_ROW0)*COLS+col,first)}
+  if(!first)return;
+  const a=nearest(animals,px,py,42);
+  if(a){const d=ANIMALS[a.k];
+    if(a.ready){a.ready=false;a.pt=0;inv[d.prod]++;SND.coin();burst(a.x,a.y-20,['✨','🪙'],8);say(a.x,a.y-30,'+1 '+GOODS[d.prod].e);addXp(1);upd()}
+    else{snd(a.k);a.hop=.4;say(a.x,a.y-30,'⏳')}
+    return}
+  const p=nearest(pets,px,py,36);
+  if(p){p.hop=.4;snd(p.k);SND.love();say(p.x,p.y-30,'❤️')}
+}
+function sellTotal(){let t=0;for(const k in inv)t+=inv[k]*GOODS[k].v;return Math.round(t*(1+petBonus()))}
+function sellAll(){const t=sellTotal();if(!t){SND.bad();toast('Nothing to sell yet.\nHarvest a crop first! 🥕');return}
+  Object.keys(inv).forEach(k=>inv[k]=0);coins+=t;everSold=true;SND.order();burst(WW/2,WH/2,['🪙','🪙','✨'],18);say(WW/2,WH/2,'+🪙'+t);upd();save()}
+
+/* ---------- input: tap or drag across plots ---------- */
+let down=false,lastKey='';
+cv.addEventListener('pointerdown',e=>{if(!started||paused)return;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);down=true;const[px,py]=pos(e);lastKey=Math.floor(px/T)+','+Math.floor(py/T);tapWorld(px,py,true);e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!down||!started||paused)return;const[px,py]=pos(e),k=Math.floor(px/T)+','+Math.floor(py/T);if(k!==lastKey){lastKey=k;tapWorld(px,py,false)}});
+const endP=()=>{if(down){down=false;save()}};cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+
+/* ---------- UI: crops dock, sell button ---------- */
+function buildDock(){
+  $('crops').innerHTML='';
+  CROPS.forEach(c=>{const b=document.createElement('button'),lk=c.lvl>lvl;b.className=(c.id===sel?'on ':'')+(lk?'lock':'');
+    b.innerHTML=(lk?'🔒':c.e)+'<small>'+(lk?'Lv '+c.lvl:c.n+' 🪙'+c.seed)+'</small>';
+    b.onclick=()=>{if(lk){SND.bad();toast('🔒 Reach level '+c.lvl+' to unlock '+c.n);return}sel=c.id;SND.pop();buildDock()};
+    $('crops').appendChild(b)});
+  const on=$('crops').querySelector('.on');if(on)$('crops').scrollLeft=on.offsetLeft-$('crops').clientWidth/2+on.offsetWidth/2;
+}
+function upd(){
+  $('coins').textContent=coins;$('lv').textContent=lvl;$('xp').style.width=Math.round(100*xp/need())+'%';
+  const t=sellTotal();$('sell').textContent=t?'🛒 SELL ALL  🪙'+t:'🛒 SELL ALL';$('sell').classList.toggle('off',!t);
+  if(orders){const n=orders.filter(canDeliver).length;$('ordersb').textContent=n?'📋 ORDERS ✔'+n:'📋 ORDERS'}
+}
+$('sell').onclick=sellAll;
+
+/* ---------- shop ---------- */
+function openShop(){if(!started||paused)return;paused=true;renderShop();show('shop')}
+function closeShop(){hide('shop');paused=false;save()}
+function renderShop(){
+  let h='<button class="bt g" style="margin:0 auto 6px;padding:10px" onclick="closeShop()">◀ BACK TO FARM</button><h2>🏪 SHOP</h2><div class="sub">You have 🪙'+coins+(pets.length?'  •  🐾 Pet bonus +'+Math.round(petBonus()*100)+'%':'')+'</div><h3>🐾 Animals (give eggs, milk, wool)</h3>';
+  Object.keys(ANIMALS).forEach(k=>{const a=ANIMALS[k],lk=a.lvl>lvl,have=animals.filter(z=>z.k===k).length,full=animals.length>=MAX_ANIMALS;
+    h+=`<div class="row"><span class="em">${a.e}</span><span class="tx">${a.n} <small>Gives ${GOODS[a.prod].e} every ${a.time}s • You have ${have}</small></span><button ${lk||full||coins<a.cost?'disabled':''} onclick="buyAnimal('${k}')">${lk?'🔒 Lv '+a.lvl:full?'FULL':'BUY 🪙'+a.cost}</button></div>`});
+  h+='<h3>🐶 Pets (+5% coins each when you sell)</h3>';
+  Object.keys(PETS).forEach(k=>{const a=PETS[k],lk=a.lvl>lvl,have=pets.some(z=>z.k===k),full=pets.length>=MAX_PETS;
+    h+=`<div class="row"><span class="em">${a.e}</span><span class="tx">${a.n} <small>Your friend. Tap it for love ❤️</small></span><button ${lk||have||full||coins<a.cost?'disabled':''} onclick="buyPet('${k}')">${lk?'🔒 Lv '+a.lvl:have?'HAVE':full?'FULL':'BUY 🪙'+a.cost}</button></div>`});
+  h+=`<h3>🌱 More fields</h3><div class="row"><span class="em">🔒</span><span class="tx">Tap a locked field on the map to unlock it<small>Next one costs 🪙${plotCost()}</small></span></div>`;
+  h+='<button class="bt g" onclick="closeShop()">◀ BACK TO FARM</button>';
+  $('shopb2').innerHTML=h;
+}
+function buyAnimal(k){const a=ANIMALS[k];if(coins<a.cost||animals.length>=MAX_ANIMALS)return;coins-=a.cost;const[px,py]=penSpot();addAnimal(k,px,py);SND.buy();snd(k);upd();renderShop();toast(a.e+' '+a.n+' is on your farm!\nTap it when '+GOODS[a.prod].e+' shows up.',2600)}
+function buyPet(k){const a=PETS[k];if(coins<a.cost||pets.length>=MAX_PETS||pets.some(z=>z.k===k))return;coins-=a.cost;addPet(k,WW/2,4.5*T);SND.buy();snd(k);upd();renderShop()}
+$('shopb').onclick=()=>{SND.pop();openShop()};
+
+/* ---------- customer orders ---------- */
+const WHO=['👩','👨','👵','👴','🧑','👧','👦'],NAMES=['Maria','Juan','Ana','Pedro','Lola Rosa','Kuya Ben','Aling Nena','Tita Joy','Mang Tonyo','Lia'];
+function availGoods(){return[...CROPS.filter(c=>c.lvl<=lvl).map(c=>c.id),...new Set(animals.map(a=>ANIMALS[a.k].prod))]}
+function genOrder(){const av=availGoods(),n=av.length>=3&&Math.random()<.5?3:Math.min(2,av.length),pick=[];
+  while(pick.length<n){const g=av[Math.floor(Math.random()*av.length)];if(!pick.includes(g))pick.push(g)}
+  const items=pick.map(g=>({g,q:Math.max(1,Math.round(12/Math.sqrt(GOODS[g].v)*(.7+Math.random()*.8)))}));
+  const val=items.reduce((t,i)=>t+i.q*GOODS[i.g].v,0);
+  return{who:WHO[Math.floor(Math.random()*WHO.length)],name:NAMES[Math.floor(Math.random()*NAMES.length)],items,reward:Math.round(val*1.5),xp:Math.max(2,Math.round(val/12))}}
+const canDeliver=o=>o.items.every(i=>inv[i.g]>=i.q);
+function openOrders(){if(!started||paused)return;paused=true;renderOrders();show('ord')}
+function closeOrders(){hide('ord');paused=false;save()}
+function renderOrders(){
+  let h='<button class="bt g" style="margin:0 auto 6px;padding:10px" onclick="closeOrders()">◀ BACK TO FARM</button><h2>📋 CUSTOMER ORDERS</h2><div class="sub">Bring the items to get a bonus reward!</div>';
+  orders.forEach((o,i)=>{const ok=canDeliver(o);
+    h+=`<div class="row"><span class="em">${o.who}</span><span class="tx">${o.name} wants<small>${o.items.map(t=>GOODS[t.g].e+' '+Math.min(inv[t.g],t.q)+'/'+t.q).join('   ')}</small><small>Reward: 🪙${o.reward} + ⭐${o.xp}</small></span><button ${ok?'':'disabled'} onclick="deliver(${i})">DELIVER</button></div>`});
+  $('ordb2').innerHTML=h}
+function deliver(i){const o=orders[i];if(!o||!canDeliver(o))return;o.items.forEach(t=>inv[t.g]-=t.q);coins+=o.reward;everSold=true;SND.order();
+  orders[i]=genOrder();addXp(o.xp);upd();renderOrders();save();toast('🎉 Order done! +🪙'+o.reward,2000)}
+$('ordersb').onclick=()=>{SND.pop();openOrders()};
+
+/* ---------- daily gift ---------- */
+const ymd=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function dailyInfo(){let st={last:'',streak:0};try{st=JSON.parse(localStorage.getItem('myfarm5_daily'))||st}catch(e){}
+  const now=new Date(),y=new Date(now.getTime()-864e5);if(st.last===ymd(now))return null;
+  const streak=st.last===ymd(y)?st.streak+1:1;return{streak,amt:(20+10*Math.min(streak,7)+lvl*5)*(streak%7===0?3:1)}}
+function showDaily(){const d=dailyInfo();if(!d)return;paused=true;
+  $('dailyb').innerHTML=`<div style="font-size:84px;margin-top:40px">🎁</div><h2 style="font-size:30px;margin:6px 0">Daily gift!</h2><div class="card">🔥 Day <b>${d.streak}</b> in a row<br>Today's gift: <b>🪙${d.amt}</b><br><small>${d.streak%7===0?'Big bonus today! ':''}Come back tomorrow for more.</small></div><button class="bt g" id="dclaim">🎁 CLAIM 🪙${d.amt}</button><button class="bt" id="dad">📺 WATCH AD: DOUBLE 🪙${d.amt*2}</button>`;
+  show('daily');
+  const fin=a=>{try{localStorage.setItem('myfarm5_daily',JSON.stringify({last:ymd(new Date()),streak:d.streak}))}catch(e){}coins+=a;SND.level();hide('daily');paused=false;upd();save();toast('🎁 +🪙'+a+'  Thank you!\nCome back tomorrow!',2800)};
+  $('dclaim').onclick=()=>fin(d.amt);$('dad').onclick=()=>{hide('daily');showPopupAd(()=>fin(d.amt*2))}}
+
+/* ---------- guide: always says what to tap next ---------- */
+let G=null;
+const guideDone=()=>{try{return !!localStorage.getItem('myfarm5_guide')}catch(e){return false}};
+function guideUpdate(){
+  const el=$('guide');$('sell').classList.remove('hl');$('shopb').classList.remove('hl');
+  if(!started||paused||guideDone()){G=null;el.style.display='none';return}
+  const un=plots.map((p,i)=>({p,i})).filter(o=>o.p.u),ready=un.find(o=>o.p.crop&&o.p.t>=crop(o.p.crop).time),grow=un.some(o=>o.p.crop),empty=un.find(o=>!o.p.crop);
+  let g;
+  if(everSold&&animals.length>=1){try{localStorage.setItem('myfarm5_guide','1')}catch(e){}G=null;el.style.display='none';return}
+  if(everSold){g=coins>=30?{text:'🏪 Press SHOP and buy a 🐔 chicken!',btn:'shopb'}:ready?{text:'✨ Tap the shining crop!',tile:ready.i}:empty?{text:'🌱 Tap the soil to plant',tile:empty.i}:{text:'⏳ Growing... wait a moment'}}
+  else if(ready)g={text:'✨ Tap the shining crop to harvest!',tile:ready.i};
+  else if(Object.keys(inv).some(k=>inv[k]>0))g={text:'🛒 Press SELL ALL to get coins!',btn:'sell'};
+  else if(empty&&!grow)g={text:'🌱 Tap the brown soil to plant a carrot!',tile:empty.i};
+  else if(empty&&coins>=3)g={text:'🌱 Tap more soil to plant more!',tile:empty.i};
+  else g={text:'⏳ Growing... wait a moment'};
+  G=g;el.textContent=g.text;el.style.display='block';if(g.btn)$(g.btn).classList.add('hl')}
+setInterval(guideUpdate,400);
+
+/* ---------- update ---------- */
+function update(dt){
+  if(!started||paused)return;
+  plots.forEach(p=>{if(p.crop){const c=crop(p.crop);if(p.t<c.time)p.t=Math.min(c.time,p.t+dt)}});
+  animals.forEach(a=>{const d=ANIMALS[a.k];if(!a.ready){a.pt+=dt;if(a.pt>=d.time)a.ready=true}
+    if(a.hop>0)a.hop-=dt;wander(a,PEN.x0+20,PEN.y0+16,PEN.x1-20,PEN.y1-12,30,dt)});
+  pets.forEach(p=>{if(p.hop>0)p.hop-=dt;wander(p,16,4*T+14,WW-16,5*T-12,40,dt)});
+  clouds.forEach(c=>{c.x+=dt*6*c.s;if(c.x>WW+40)c.x=-60});
+  fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<1.2);
+  parts.forEach(q=>{q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=520*dt});parts=parts.filter(q=>q.t<1);
+}
+function wander(a,x0,y0,x1,y1,spd,dt){
+  if(a.wait>0){a.wait-=dt;return}
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+  if(d<3){a.wait=1+Math.random()*3;a.tx=x0+Math.random()*(x1-x0);a.ty=y0+Math.random()*(y1-y0)}
+  else{a.x+=dx/d*spd*dt;a.y+=dy/d*spd*dt;if(Math.abs(dx)>2)a.face=dx>0?-1:1}}
+
+/* ---------- draw ---------- */
+function em(ch,px,py,s){x.font=s+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,px,py)}
+function tag(txt,px,py,col,sz){x.save();x.font='900 '+sz+'px Arial';x.textAlign='center';x.textBaseline='middle';x.lineWidth=4;x.lineJoin='round';x.strokeStyle='#1b1238';x.strokeText(txt,px,py);x.fillStyle=col;x.fillText(txt,px,py);x.restore()}
+function rr(px,py,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(px,py,w,h,r);x.fill()}
+function draw(t){
+  x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle='#79b64a';x.fillRect(0,0,cv.width,cv.height);
+  x.setTransform(DPR*S,0,0,DPR*S,OX*DPR,OY*DPR);
+  /* grass */
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){x.fillStyle=(c+r)%2?'#79b64a':'#72ad44';x.fillRect(c*T,r*T,T,T)}
+  /* sky row */
+  const g=x.createLinearGradient(0,0,0,T);g.addColorStop(0,'#8fd0f5');g.addColorStop(1,'#cfe8f6');x.fillStyle=g;x.fillRect(0,0,WW,T*.82);
+  x.fillStyle='#5f9a38';x.beginPath();x.ellipse(60,T*.82,90,22,0,Math.PI,0);x.fill();x.beginPath();x.ellipse(250,T*.82,100,26,0,Math.PI,0);x.fill();
+  em('☀️',WW-34,26,34);clouds.forEach(c=>em('☁️',c.x,c.y,34*c.s));
+  em('🏠',44,T*.62,52);em('🌳',WW-28,T*.66,46);
+  em('🧑‍🌾',WW/2,T*.62+Math.sin(t*3)*2,46);
+  /* field */
+  plots.forEach((p,i)=>{const[cx,cy]=plotXY(i),x0=cx-T/2,y0=cy-T/2;
+    if(!p.u){x.fillStyle='rgba(0,0,0,.2)';x.fillRect(x0,y0,T,T);em('🔒',cx,cy-6,26);tag('🪙'+plotCost(),cx,cy+20,'#ffe45c',13);return}
+    rr(x0+3,y0+3,T-6,T-6,10,'#7a4a2a');x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=3;for(let k=1;k<4;k++){x.beginPath();x.moveTo(x0+8,y0+k*16);x.lineTo(x0+T-8,y0+k*16);x.stroke()}
+    if(p.crop){const c=crop(p.crop),k=p.t/c.time;
+      if(k>=1){const pu=.5+.5*Math.sin(t*5+i);x.fillStyle='rgba(255,240,120,'+(.25+.25*pu)+')';x.beginPath();x.arc(cx,cy,28,0,TAU);x.fill();em(c.e,cx,cy-3+Math.sin(t*4+i)*3,44);em('✨',cx+18,cy-18+Math.sin(t*5+i)*3,16)}
+      else{em(k<.4?'🌱':'🌿',cx,cy-2,k<.4?28:38);rr(x0+12,y0+T-12,T-24,6,3,'rgba(0,0,0,.35)');rr(x0+12,y0+T-12,(T-24)*k,6,3,'#5fd35f')}}
+  });
+  /* path + pen */
+  em('🌻',16,4*T+32,24);em('🌼',WW-16,4*T+32,24);x.fillStyle='#d9c7a0';x.fillRect(34,4*T+14,WW-68,36);
+  rr(PEN.x0-6,PEN.y0-8,PEN.x1-PEN.x0+12,PEN.y1-PEN.y0+16,14,'#d9c07a');x.strokeStyle='#8b5a2b';x.lineWidth=6;x.beginPath();x.roundRect(PEN.x0-6,PEN.y0-8,PEN.x1-PEN.x0+12,PEN.y1-PEN.y0+16,14);x.stroke();
+  if(!animals.length)tag('Animal pen 🐔 (SHOP)',WW/2,PEN.y0+(PEN.y1-PEN.y0)/2,'#fff',14);
+  /* pond / decor */
+  /* animals + pets */
+  const list=[...animals.map(a=>({a,y:a.y})),...pets.map(p=>({p,y:p.y}))].sort((u,v)=>u.y-v.y);
+  for(const it of list){
+    if(it.a){const a=it.a,d=ANIMALS[a.k],hop=a.hop>0?Math.abs(Math.sin(a.hop*12))*10:0;
+      x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(a.x,a.y+16,16,5,0,0,TAU);x.fill();
+      x.save();x.translate(a.x,a.y-hop);x.scale(a.face,1);em(d.e,0,0,42);x.restore();
+      if(a.ready){const e=GOODS[d.prod].e;x.fillStyle='rgba(255,240,120,.5)';x.beginPath();x.arc(a.x+14,a.y-30+Math.sin(t*5)*3,16,0,TAU);x.fill();em(e,a.x+14,a.y-30+Math.sin(t*5)*3,24)}}
+    else{const p=it.p,hop=p.hop>0?Math.abs(Math.sin(p.hop*12))*10:0;x.save();x.translate(p.x,p.y-hop);x.scale(p.face,1);em(PETS[p.k].e,0,0,34);x.restore()}}
+  /* effects */
+  for(const q of parts){x.globalAlpha=Math.max(0,1-q.t);em(q.e,q.x,q.y,22)}x.globalAlpha=1;
+  for(const f of fx){x.globalAlpha=1-f.t/1.2;tag(f.txt,f.x,f.y-f.t*40,'#ffd23d',22);x.globalAlpha=1}
+  /* guide marker */
+  if(G&&G.tile!=null){const[cx,cy]=plotXY(G.tile),pu=.5+.5*Math.sin(t*6);x.strokeStyle='#ffe45c';x.lineWidth=5;x.strokeRect(cx-T/2+3,cy-T/2+3,T-6,T-6);em('👆',cx+10,cy+6+pu*10,38)}
+}
+let last=performance.now(),acc=0;
+function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;document.body.classList.toggle('pre',!started);update(dt);draw(n/1000);if(started&&!paused){acc+=dt;if(acc>5){acc=0;save()}}requestAnimationFrame(loop)}
+
+/* ---------- intro slides ---------- */
+const SLIDES=[
+ ['🧑‍🌾','Welcome to My Farm!','Grow crops, raise animals and earn coins.'],
+ ['🌱','Plant','Tap the brown soil to plant. Then wait for it to grow.'],
+ ['✨🛒','Harvest and Sell','Tap a shining crop to harvest it. Then press SELL ALL to get coins.'],
+ ['🐔🐄','Grow your farm','Spend coins in the SHOP on animals and more fields. Level up to unlock new things!']
+];
+let si=0,introDone=null;
+function renderSlide(){const d=SLIDES[si];$('ie').textContent=d[0];$('it').textContent=d[1];$('ix').textContent=d[2];
+  $('idots').textContent=SLIDES.map((_,i)=>i===si?'●':'○').join(' ');$('inx').textContent=si===SLIDES.length-1?'▶ PLAY!':'NEXT ▶';$('iskip').style.visibility=si===SLIDES.length-1?'hidden':'visible'}
+function showIntro(done){introDone=done;si=0;show('intro');renderSlide()}
+function closeIntro(){hide('intro');try{localStorage.setItem('myfarm_intro5','1')}catch(e){}const f=introDone;introDone=null;if(f)f()}
+$('inx').onclick=()=>{initAudio();SND.pop();if(si<SLIDES.length-1){si++;renderSlide()}else closeIntro()};
+$('iskip').onclick=closeIntro;
+
+/* ---------- menus ---------- */
+function setPause(p){if(!started)return;paused=p;p?show('pause'):hide('pause')}
+function startGame(){started=true;paused=false;SND.start();upd();buildDock();showDaily()}
+$('go').onclick=()=>{initAudio();hide('start');
+  showPopupAd(()=>{let seen=false;try{seen=!!localStorage.getItem('myfarm_intro5')}catch(e){}seen?startGame():showIntro(startGame)})};
+$('howt').onclick=()=>{hide('start');showIntro(()=>show('start'))};
+$('newg').onclick=()=>{if(confirm('Delete your old farm and start new?')){fresh();try{localStorage.removeItem('myfarm5_guide')}catch(e){}save();buildDock();upd();$('newg').style.display='none';$('go').textContent='▶ START'}};
+$('ex').onclick=()=>{save();started=false;hide('start');show('bye');try{window.close()}catch(e){}};
+$('back').onclick=()=>{hide('bye');show('start')};
+$('pz').onclick=()=>{SND.pop();setPause(true)};
+$('resume').onclick=()=>{initAudio();setPause(false)};
+$('howp').onclick=()=>{hide('pause');showIntro(()=>show('pause'))};
+$('newp').onclick=()=>{if(confirm('Delete your old farm and start new?')){fresh();try{localStorage.removeItem('myfarm5_guide')}catch(e){}save();buildDock();upd();setPause(false);toast('New farm!')}};
+$('exitp').onclick=()=>{save();started=false;paused=false;hide('pause');show('start');$('go').textContent='▶ CONTINUE';$('newg').style.display='block'};
+$('vol').oninput=e=>{volume=+e.target.value;setVol()};
+$('vol').onchange=()=>{initAudio();SND.coin()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)setPause(true)});
+setInterval(()=>{if(AC&&AC.state==='suspended')AC.resume()},2000);
+
+/* ---------- go ---------- */
+const hadSave=!!localStorage.getItem('myfarm5');
+if(!load())fresh();
+if(hadSave){$('go').textContent='▶ CONTINUE';$('newg').style.display='block'}
+buildDock();upd();showBanner();fit();
+requestAnimationFrame(loop);
+</script></body></html>
