@@ -33,12 +33,17 @@ jobs:
           npx cap add android
 
       - name: Make app icon
-        continue-on-error: true
         run: |
-          mkdir -p assets
-          cp icon-only.png assets/icon-only.png
-          npm install @capacitor/assets
-          npx capacitor-assets generate --android --iconBackgroundColor '#4e8a30' --iconBackgroundColorDark '#4e8a30'
+          test -f icon-only.png || { echo "ERROR: icon-only.png is missing in the repository"; exit 1; }
+          command -v convert >/dev/null || sudo apt-get install -y imagemagick
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            convert icon-only.png -resize ${s}x${s} $R/mipmap-$n/ic_launcher.png
+            convert icon-only.png -resize ${s}x${s} $R/mipmap-$n/ic_launcher_round.png
+            rm -f $R/mipmap-$n/ic_launcher_foreground.png
+          done
 
       - name: Add AdMob App ID and portrait mode
         run: |
@@ -47,14 +52,36 @@ jobs:
           sed -i 's#<activity #<activity android:screenOrientation="portrait" #' $M
           grep -n "APPLICATION_ID\|screenOrientation" $M
 
-      - name: Build APK
+      - name: Set up fixed signing key and version
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "ERROR: secret KEYSTORE_B64 is missing"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "ERROR: secret KEYSTORE_PASSWORD is missing"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > android/app/donut4u.jks
+          python3 - <<'PY'
+          p='android/app/build.gradle'
+          s=open(p).read()
+          sign='android {\n    signingConfigs {\n        release {\n            storeFile file("donut4u.jks")\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias "donut4u"\n            keyPassword System.getenv("KEYSTORE_PASSWORD")\n        }\n    }'
+          s=s.replace('android {',sign,1)
+          s=s.replace('minifyEnabled false','minifyEnabled false\n            signingConfig signingConfigs.release',1)
+          open(p,'w').write(s)
+          PY
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName\|signingConfig" android/app/build.gradle
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
           name: donut4u-my-farm-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
